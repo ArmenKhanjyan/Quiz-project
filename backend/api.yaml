@@ -1,0 +1,386 @@
+openapi: 3.0.0
+info:
+  title: Auth API
+  version: 1.0.0
+  description: User authentication API (signup/login)
+
+servers:
+  - url: http://localhost:4002
+
+paths:
+  /auth/signup:
+    post:
+      summary: User registration
+      description: Registers a new user in the system
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - surname
+                - login
+                - password
+              properties:
+                name:
+                  type: string
+                surname:
+                  type: string
+                login:
+                  type: string
+
+                password:
+                  type: string
+
+      responses:
+        "201":
+          description: User successfully created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: success
+        "400":
+          description: Login already exists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: ka tvyal loginic
+        "404":
+          description: Missing required fields
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Chka tvyalner
+  /auth/login:
+    post:
+      summary: User login
+      description: Authenticates user and returns JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - login
+                - password
+              properties:
+                login:
+                  type: string
+                  example: armen123
+                password:
+                  type: string
+                  example: mySecret123
+      responses:
+        "200":
+          description: Login successful — returns JWT token
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        "400":
+          description: Invalid login or password
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: sxal login or sxal password
+                    paths:
+  /auth/user:
+    get:
+      summary: Get current logged-in user
+      description: Returns the current logged-in user's info (excluding password)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User info retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  surname:
+                    type: string
+                  login:
+                    type: string
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+  /quiz:
+    post:
+      tags: [Quiz]
+      summary: Create a quiz
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateQuizInput'
+            examples:
+              sample:
+                value:
+                  name: "JavaScript Basics"
+                  description: "Intro quiz"
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateQuizResponse'
+        '400':
+          description: Missing fields or duplicate name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      tags: [Quiz]
+      summary: List quizzes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListQuizzesResponse'
+  /quiz/{id}/question:
+    post:
+      tags: [Question]
+      summary: Add a question (with answers) to a quiz
+      parameters:
+        - $ref: '#/components/parameters/QuizIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddQuestionInput'
+            examples:
+              sample:
+                value:
+                  text: "Which of these are primitives?"
+                  answers:
+                    - text: "String"
+                      is_correct: true
+                    - text: "Array"
+                      is_correct: false
+                    - text: "Number"
+                      is_correct: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Missing fields / invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Quiz not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /quiz/{id}:
+    get:
+      tags: [Quiz]
+      summary: Get quiz with questions and public answers (no is_correct)
+      parameters:
+        - $ref: '#/components/parameters/QuizIdParam'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetQuizResponse'
+        '404':
+          description: Quiz not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /quiz/id/attempt:
+    post:
+      summary: Start an attempt for a quiz
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "201":
+          description: Attempt started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  attempt:
+                    type: object
+        "404":
+          description: Quiz not found
+          paths:
+  /attempts/id/answers:
+    post:
+      summary: Get quiz questions and answers
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz with questions and answers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  quiz:
+                    type: object
+        "404":
+          description: Quiz not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
+  /attempts/id/submit:
+    post:
+      summary: Submit answers for a quiz
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: object
+                properties:
+                  question_id:
+                    type: integer
+                  answers_id:
+                    type: array
+                    items:
+                      type: integer
+      responses:
+        "201":
+          description: Submission successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  score:
+                    type: integer
+        "400":
+          description: Missing fields
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "404":
+          description: Quiz not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
+  /attempts/id:
+    get:
+      summary: Get quiz by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  found:
+                    type: object
+        "404":
+          description: Quiz not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
